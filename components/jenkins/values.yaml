@@ -33,11 +33,14 @@ controller:
   # Секреты создаёт scripts/windows/up.ps1:
   #   jenkins-github/token   — GitHub PAT: Jenkins пишет в gitops-main (ветка qa-at) и gitops-prod
   #   jenkins-kargo/password — учётка kargo: Kargo запускает джобу DAST и читает её статус
+  #   jenkins-argocd/token   — Argo CD API token (dev): Fleet Stages читает статус деплоя и Resource Tree
   additionalExistingSecrets:
     - name: jenkins-github
       keyName: token
     - name: jenkins-kargo
       keyName: password
+    - name: jenkins-argocd
+      keyName: token
 
   JCasC:
     securityRealm: |-
@@ -64,6 +67,11 @@ controller:
                       id: github-token
                       description: GitHub PAT (запись в gitops-main и gitops-prod)
                       secret: "${jenkins-github-token}"
+                  - string:
+                      scope: GLOBAL
+                      id: argocd-dev-token
+                      description: Argo CD API token (dev)
+                      secret: "${jenkins-argocd-token}"
       jobs: |
         jobs:
           - script: |
