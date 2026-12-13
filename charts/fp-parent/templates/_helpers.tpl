@@ -21,7 +21,11 @@
   {{- $valDict := ($.Files.Get $valFile | fromYaml) | default dict -}}
   {{- $relDict := ($.Files.Get $relFile | fromYaml) | default dict -}}
   {{- $merged := mergeOverwrite (deepCopy $valDict) $relDict -}}
-  {{- $_ := set $services $svc $merged -}}
+  {{- $childValues := deepCopy $merged -}}
+  {{- if hasKey $merged "main" -}}
+    {{- $childValues = mergeOverwrite (deepCopy ($merged.main | default dict)) (omit $merged "main") -}}
+  {{- end -}}
+  {{- $_ := set $services $svc $childValues -}}
 {{- end -}}
 
 {{/* 2. Вычисляем sync-wave для каждого сервиса по deploy.dependsOn (Bellman-Ford, до 10 волн) */}}
