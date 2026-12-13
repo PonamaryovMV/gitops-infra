@@ -55,36 +55,31 @@
   {{- end -}}
 {{- end -}}
 
-{{/* 3. Если есть общие манифесты ФП (common/<env>/*.yaml), создаем Application с sync-wave: -1 */}}
+{{/* 3. Если есть общие манифесты ФП (common/<env>/*.yaml), рендерим Namespace (-2) и сами манифесты (-1) прямо внутри родителя */}}
 {{- $commonFiles := .Files.Glob (printf "common/%s/*.yaml" $env) -}}
 {{- if gt (len $commonFiles) 0 }}
-apiVersion: argoproj.io/v1alpha1
-kind: Application
+apiVersion: v1
+kind: Namespace
 metadata:
-  name: {{ printf "%s-%s-common-%s" $as $fp $env }}
-  namespace: argocd
-  labels:
-    stand/layer: workloads
-    stand/fp: {{ printf "%s-%s" $as $fp }}
-    stand/service: common
-    stand/env: {{ $env }}
+  name: {{ $ns }}
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-spec:
-  project: {{ $project }}
-  source:
-    repoURL: {{ $repoURL }}
-    targetRevision: {{ $targetRevision }}
-    path: {{ printf "%s/%s/common/%s" $as $fp $env }}
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: {{ $ns }}
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
+    argocd.argoproj.io/sync-wave: "-2"
+{{- range $cPath, $_ := $commonFiles }}
+  {{- $raw := $.Files.Get $cPath -}}
+  {{- range $doc := splitList "\n---\n" $raw -}}
+    {{- $obj := $doc | fromYaml -}}
+    {{- if and $obj (hasKey $obj "kind") -}}
+      {{- $meta := ($obj.metadata | default dict) -}}
+      {{- $_ := set $meta "namespace" $ns -}}
+      {{- $ann := ($meta.annotations | default dict) -}}
+      {{- $_ := set $ann "argocd.argoproj.io/sync-wave" "-1" -}}
+      {{- $_ := set $meta "annotations" $ann -}}
+      {{- $_ := set $obj "metadata" $meta }}
+---
+{{ toYaml $obj }}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- end }}
 
 {{/* 4. Генерируем дочерние Application для каждого сервиса с sync-wave и valuesObject */}}
