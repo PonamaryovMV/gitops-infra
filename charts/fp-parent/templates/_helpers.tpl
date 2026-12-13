@@ -55,8 +55,8 @@
   {{- end -}}
 {{- end -}}
 
-{{/* 3. Если есть общие манифесты ФП (common/<env>/*.yaml), рендерим Namespace (-2) и сами манифесты (-1) прямо внутри родителя */}}
-{{- $commonFiles := .Files.Glob (printf "common/%s/*.yaml" $env) -}}
+{{/* 3. Если есть общие манифесты ФП (<env>/*.yaml), рендерим Namespace (-2) и сами манифесты (-1) прямо внутри родителя */}}
+{{- $commonFiles := .Files.Glob (printf "%s/*.yaml" $env) -}}
 {{- if gt (len $commonFiles) 0 }}
 apiVersion: v1
 kind: Namespace
