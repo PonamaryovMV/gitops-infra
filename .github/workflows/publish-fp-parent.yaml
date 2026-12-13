@@ -1,0 +1,27 @@
+# Проверка и публикация library-чарта fp-parent в ghcr.io/<owner>/charts/fp-parent (OCI).
+name: publish-fp-parent
+
+on:
+  push:
+    branches: [main]
+    paths: ["charts/fp-parent/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: azure/setup-helm@v4
+      - name: helm lint
+        run: helm lint charts/fp-parent
+      - name: helm push
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm package charts/fp-parent -d /tmp/pkg
+          helm push /tmp/pkg/fp-parent-*.tgz "oci://ghcr.io/${owner}/charts"
